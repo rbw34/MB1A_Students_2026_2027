@@ -1,0 +1,96 @@
+---
+title: "drosophila.qmd"
+---
+
+```{r}
+library(tidyverse)
+library(gt)
+set.seed(42)
+
+d_counts <- read_csv("data/drosophila_counts.csv")
+dros_summary <- d_counts |>
+  summarise(
+    total_nm = sum(Novel_Mutation_Count),
+    max_nm = max(Novel_Mutation_Count),
+    mean_nm = mean(Novel_Mutation_Count),
+    variance_nm = var(Novel_Mutation_Count)
+    )
+gt(dros_summary)
+```
+```{r}
+ggplot(d_counts, aes (x = Novel_Mutation_Count))+
+  geom_bar() +
+  ggtitle("number of populations with each mutation count") +
+  xlab("novel mutation count") +
+  ylab("number of populations") +
+  theme_minimal()
+
+```
+```{r}
+sample_mean <- dros_summary |> pull(mean_nm)
+n_populations <- nrow(d_counts)
+
+simulated_counts <- rpois(
+  n = n_populations,
+  lambda = sample_mean
+)
+print(simulated_counts)
+sample_mean <- dros_summary |>
+  pull(mean_nm)
+sample_variance <- dros_summary |>
+  pull(variance_nm)
+
+sample_diff <- abs(sample_mean - sample_variance)
+
+
+
+gt(d_counts)
+mean_sim <- c()
+var_sim <- c()
+for (i in seq_len(1000)) {
+  stimulated_counts <- rpois(
+    n=n_populations,
+    lambda = sample_mean
+  )
+  current_mean <- mean(stimulated_counts)
+  current_var <- var(stimulated_counts)
+  mean_sim <- c(mean_sim, current_mean)
+  var_sim <- c(var_sim, current_var)
+}
+
+df_sim <- tibble(
+  mean = mean_sim,
+  var = var_sim,
+  diff = abs(mean_sim - var_sim)
+)
+gt(df_sim)
+
+```
+
+```{r}
+ggplot(df_sim, aes(x= diff))+
+geom_histogram(bins = 50)+
+ggtitle("difference between mean and variance across samples- simulated")+
+ylab("number of simulations")+
+xlab("difference between mean and variance")+
+theme_light()
+```
+```{r}
+
+
+sample_diff <- abs((dros_summary$mean_nm) - (dros_summary$variance_nm))
+print(sample_diff)
+greater <- df_sim |> filter(diff > sample_diff)
+prop <- nrow(greater) / nrow(df_sim)
+print(prop)
+
+
+ggplot(df_sim, aes(x = diff)) +
+  geom_histogram(bins = 50) +
+  geom_vline(xintercept = sample_diff, color = "red") +
+  ggtitle("Difference between Mean and Variance across Samples -\nSimulated and Observed") +
+  xlab("Difference between mean and variance") +
+  ylab("Number of simulations") +
+  theme_minimal()
+```
+

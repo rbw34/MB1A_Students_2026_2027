@@ -1,0 +1,80 @@
+---
+title: "squirrels.qmd"
+---
+
+```{r}
+library(tidyverse)
+library(gt)
+library(cowsay)
+set.seed(42)
+```
+creating a smaple of data of a squirrle succesfully stealing seeds from bird feeder
+150 samples
+30% chance of successful heist
+```{r}
+squirrel_vector <- c("success", "failure")
+squirrel_probability <- c(0.3, 0.7)
+
+squirrel_sample <- sample(squirrel_vector,
+                          size = 150,
+                          replace = TRUE,
+                          prob = squirrel_probability
+                          )
+print(squirrel_sample)
+
+n_successes <- sum(squirrel_sample == "success")
+print(n_successes)
+say(paste("I was succesful", n_successes, "times"), by="squirrel")
+```
+```{r}
+combined_successes <- c()
+for (i in seq_len(1000)) {
+  is_success <- sample(c("SUCCESS", "FAILURE"),
+    size = 150,
+    replace = TRUE,
+    prob = c(0.3, 0.7)
+  )
+  n_successes <- sum(is_success == "SUCCESS")
+  combined_successes <- c(combined_successes, n_successes)
+}
+print(combined_successes)
+
+df_squirrels <- tibble("N_Successful_Heists" = combined_successes)
+gt(head(df_squirrels))
+```
+```{r}
+# creating an empirical distribution of the stimulated data - if we were to keep running this stimulation we would get closer to a binomial distrbution
+ggplot(
+  df_squirrels,
+  aes(
+    x = N_Successful_Heists
+  )
+) +
+  geom_bar() +
+  ggtitle("number of successful heists per squirrel - stimulates") +
+  xlab("n.o sucessful trials") +
+  ylab("number of squirrles") +
+  theme_minimal()
+
+```
+```{r}
+n_sims <- 1000
+n_flowers_per_sim <- 200
+
+# Simulate 1000 datasets of 200 flowers with
+# a 60% chance of being pollinated
+flowers <- rbinom(
+  n = n_sims,
+  size = n_flowers_per_sim,
+  prob = 0.6
+)
+
+# How many times were at least 125 flowers
+# pollinated?
+times_successful <- sum(flowers >= 125)
+
+# What proportion of the attempts is this?
+prop_successful <- times_successful / n_sims
+print(prop_successful)
+```
+
