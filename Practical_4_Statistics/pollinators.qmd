@@ -1,0 +1,98 @@
+---
+title: "pollinators.qmd"
+---
+```{r}
+library(tidyverse)
+library(gt)
+set.seed(42)
+```
+```{r}
+insect_df <- read.csv("data/insect_counts.csv")
+flower_df <- read.csv("data/flower_counts.csv")
+site_df <- read.csv("data/site_metadata.csv")
+gt(insect_df)
+head(site_df)
+head(insect_df)
+
+```
+```{r}
+site_count <- nrow(site_df)
+print(site_count)
+
+total_insect_obs <- insect_df |>
+  pull(n_observed) |>
+  sum()
+print(total_insect_obs)
+```
+```{r}
+insect_totals <- insect_df |>
+  group_by(species) |>
+  summarise(n_obs = sum(n_observed))
+by_observed <- insect_totals |>
+  arrange(desc(n_obs))
+gt(by_observed)
+```
+the most frwuently observed species was episytphus balteatus with 1034 observations.
+```{r}
+site_df_exp <- site_df |>
+  mutate(Is_England = country == "England")
+gt(head(site_df_exp))
+```
+```{r}
+insect_df_HT <- insect_df |>
+  filter(species == "Halictus tumulorum")
+gt(insect_df_HT)
+```
+
+
+```{r}
+ht_df <- insect_df_HT |>
+  mutate(detected = n_observed > 0 )
+ht_df <- ht_df |>
+  inner_join(site_df)
+gt(head(ht_df))
+write_csv(ht_df, "output/ht_df.csv")
+```
+now we have combine data to have a data frame with only things we need we can begin to look at this data
+```{r}
+ht_temp_df <- ht_df |>
+  select(x1km_square, detected, min_temp_coldest_month)
+head(ht_temp_df)
+```
+```{r}
+#creating a summary of mean and sdalso grouping by wether they are detcted or not
+ht_temp_summ <- ht_temp_df |>
+  group_by(detected) |>
+  summarise(
+    mean = mean(min_temp_coldest_month),
+    sd = sd(min_temp_coldest_month),
+    count = n()
+  )
+
+# Separate present and absent sites
+present <- ht_temp_summ |>
+  filter(detected == TRUE)
+
+absent <- ht_temp_summ |>
+  filter(detected == FALSE)
+
+gt(ht_temp_summ)
+gt(absent)
+gt(present)
+```
+box plot
+```{r}
+ggplot(
+  ht_df,
+  aes( x = detected, y = min_temp_coldest_month, fill = detected)
+  ) +
+  geom_boxplot() +
+  ggtitle("minimum temperature eith and without H. tumulorum") +
+  xlab("presence of H. tumulorum") +
+  ylab("minimum temperature (degree c)") +
+  theme_minimal()
+
+    
+
+```
+
